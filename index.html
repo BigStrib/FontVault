@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FontVault — Premium Font Explorer</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"/>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" aria-live="polite">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toast-msg">Done</span>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div class="confirm-overlay" id="confirm-overlay"></div>
+  <div class="confirm" id="confirm">
+    <div class="confirm-icon">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div class="confirm-title" id="confirm-title">Confirm</div>
+    <div class="confirm-text" id="confirm-text">Are you sure?</div>
+    <div class="confirm-actions">
+      <button class="btn ghost" id="confirm-cancel">
+        <i class="fa-solid fa-xmark"></i> Cancel
+      </button>
+      <button class="btn danger" id="confirm-ok">
+        <i class="fa-solid fa-trash"></i> Remove
+      </button>
+    </div>
+  </div>
+
+  <!-- Saved Fonts Drawer -->
+  <div class="drawer-overlay" id="drawer-overlay"></div>
+  <aside class="drawer" id="drawer" aria-label="Saved Fonts">
+    <div class="drawer-head">
+      <div class="drawer-title">
+        <i class="fa-solid fa-bookmark"></i>
+        <span>Saved Fonts</span>
+        <span class="pill" id="saved-count-drawer">0</span>
+      </div>
+      <button class="icon-btn" id="drawer-close" title="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="drawer-tools">
+      <button class="btn small" id="import-btn" title="Import saved fonts (JSON)">
+        <i class="fa-solid fa-file-import"></i>
+        Import
+      </button>
+      <button class="btn small" id="export-btn" title="Export saved fonts (JSON)">
+        <i class="fa-solid fa-file-export"></i>
+        Export
+      </button>
+      <button class="btn small danger" id="clear-btn" title="Clear all saved fonts">
+        <i class="fa-solid fa-trash-can"></i>
+        Clear
+      </button>
+      <input type="file" id="import-file" accept="application/json" hidden />
+    </div>
+
+    <div class="drawer-body" id="saved-list">
+      <!-- populated by JS -->
+    </div>
+  </aside>
+
+  <!-- Modal: How to use font -->
+  <div class="modal-overlay" id="modal-overlay"></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Font instructions">
+    <div class="modal-head">
+      <div>
+        <div class="modal-kicker">How to use</div>
+        <div class="modal-title" id="modal-title">Font</div>
+      </div>
+      <button class="icon-btn" id="modal-close" title="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-preview" id="modal-preview">Preview</div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-head">
+            <div class="step-label">
+              <span class="badge">1</span>
+              Add to <code>&lt;head&gt;</code>
+            </div>
+            <button class="icon-btn small" id="copy-head-modal" title="Copy">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre><code id="modal-head"></code></pre>
+        </div>
+
+        <div class="step">
+          <div class="step-head">
+            <div class="step-label">
+              <span class="badge">2</span>
+              Use in CSS
+            </div>
+            <button class="icon-btn small" id="copy-css-modal" title="Copy">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre><code id="modal-css"></code></pre>
+        </div>
+
+        <div class="step muted">
+          <div class="step-head">
+            <div class="step-label">
+              <span class="badge alt"><i class="fa-solid fa-rotate"></i></span>
+              Alternative: <code>@import</code>
+            </div>
+            <button class="icon-btn small" id="copy-import-modal" title="Copy">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre><code id="modal-import"></code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost danger" id="modal-remove">
+        <i class="fa-solid fa-trash"></i> Remove from Saved
+      </button>
+      <button class="btn primary" id="modal-copy-all">
+        <i class="fa-solid fa-copy"></i> Copy All
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Nav -->
+  <header class="nav">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div class="brand-text">
+        <div class="brand-name">FontVault</div>
+        <div class="brand-sub">Premium Font Explorer</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="counter">
+        <i class="fa-solid fa-font"></i>
+        <span id="font-count">0</span>
+        <span class="muted">fonts</span>
+      </div>
+      <!-- NO top save button here -->
+      <button class="btn small" id="open-saved" title="Open saved fonts">
+        <i class="fa-solid fa-bookmark"></i>
+        Saved
+        <span class="pill" id="saved-count-top">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <!-- Preview Section -->
+    <section class="card preview-card">
+      <div class="toolbar">
+        <div class="input">
+          <i class="fa-solid fa-pen-to-square"></i>
+          <input id="preview-text" type="text"
+                 value="The quick brown fox jumps over the lazy dog" />
+        </div>
+        <div class="size">
+          <button class="icon-btn" id="size-down" title="Smaller">
+            <i class="fa-solid fa-minus"></i>
+          </button>
+          <div class="size-readout">
+            <span id="size-value">64</span>
+            <span class="muted">px</span>
+          </div>
+          <button class="icon-btn" id="size-up" title="Bigger">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+      </div>
+      <div class="preview" id="preview">The quick brown fox jumps over the lazy dog</div>
+      <div class="hint">
+        <i class="fa-solid fa-circle-info"></i>
+        <span id="current-font">Select a font below</span>
+      </div>
+    </section>
+
+    <!-- Embed Section -->
+    <section class="card embed-card" id="embed-card">
+      <div class="embed-head">
+        <div>
+          <div class="kicker">
+            <i class="fa-solid fa-check"></i> Selected Font
+          </div>
+          <div class="title" id="selected-font">—</div>
+        </div>
+        <div class="actions">
+          <button class="btn small" id="save-inline" disabled>
+            <i class="fa-regular fa-bookmark"></i> Save
+          </button>
+        </div>
+      </div>
+      <div class="embed-grid">
+        <div class="code-col">
+          <div class="code-label">
+            <i class="fa-brands fa-html5"></i>
+            HTML &lt;head&gt;
+            <button class="icon-btn small copy-icon" id="copy-head-embed" title="Copy">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre><code id="code-head">—</code></pre>
+        </div>
+        <div class="code-col">
+          <div class="code-label">
+            <i class="fa-brands fa-css3-alt"></i>
+            CSS
+            <button class="icon-btn small copy-icon" id="copy-css-embed" title="Copy">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <pre><code id="code-css">—</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="filters">
+      <div class="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="search" type="text" placeholder="Search fonts..." />
+      </div>
+      <div class="select">
+        <i class="fa-solid fa-layer-group"></i>
+        <select id="category">
+          <option value="">All categories</option>
+        </select>
+      </div>
+      <div class="select">
+        <i class="fa-solid fa-database"></i>
+        <select id="source">
+          <option value="">All sources</option>
+          <option value="google">Google (via open API)</option>
+          <option value="fontsource">Fontsource</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Font Grid -->
+    <section class="grid" id="grid">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Loading fonts…</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
